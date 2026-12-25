@@ -20,6 +20,8 @@ Este front descreve e permite testar o microserviço construído em `../acorda-n
 - **Onde você está**: localização automática por GPS (`watchPosition`), exibida como ponto azul pulsante; sem campos manuais de latitude/longitude.
 - **Raio**: ajuste de 50 m a 2 km.
 - **Alerta em tela**: disparo real ou simulado abre um modal de alarme com botão *Dispensar* (e *Repetir exemplo* no modo mock).
+- **Som e vibração**: o alerta toca e vibra até ser dispensado. O navegador só libera som depois do primeiro toque na tela; *Testar som* confirma o volume. Com alarme ligado, a tela fica acesa.
+- **Limite**: com a tela apagada ou a página fechada o navegador para o GPS e o alarme não toca. Para isso é preciso um aplicativo.
 - **Exemplo com mock**: o botão *Rodar exemplo de chegada (mock)* usa coordenadas fixas da Av. Paulista (raio 200 m) contra a API real, simula 1 km → 500 m → 100 m (tempos acelerados), mostra o log timestampado, dispara o alerta em tela e demonstra a pausa/reativação do serviço. Não exige deslocamento físico nem GPS.
 - **Visual**: cards, glow suave no campo obrigatório, fundo escuro cinza fosco (60-30-10), responsivo para Android.
 
@@ -52,6 +54,8 @@ npm run preview
 
 - `src/App.jsx` — UI (CEP, mapa, GPS, criação/verificação de alarme, exemplo mock)
 - `src/AlarmAlert.jsx` — modal de alerta visual de chegada
+- `src/ringer.js` — toque e vibração do alarme
+- `src/useWakeLock.js` — mantém a tela acesa com alarme ligado
 - `src/MapView.jsx` — mapa Leaflet (posição atual, destino, raio, seleção de ponto)
 - `src/api.js` — cliente da API do microserviço
 - `src/styles.css` — estilos (dark matte 60-30-10, alerta, demo)

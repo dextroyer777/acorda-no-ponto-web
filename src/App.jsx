@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createAlarm, getServiceState, listAlarms, reportLocation } from './api'
 import AlarmAlert from './AlarmAlert'
 import MapView from './MapView'
+import { startRinging, unlockSound } from './ringer'
+import useWakeLock from './useWakeLock'
 
 const USER_ID = 'c0a80123-4567-4890-8123-456789abcdef'
 
@@ -135,6 +137,18 @@ export default function App() {
 
   const inside = Number.isFinite(distance) && Number.isFinite(Number(effectiveRadius)) && distance <= Number(effectiveRadius)
   const hasDestination = Number.isFinite(destination.latitude) && Number.isFinite(destination.longitude)
+
+  useWakeLock(alarms.length > 0)
+
+  useEffect(() => {
+    window.addEventListener('pointerdown', unlockSound)
+    return () => window.removeEventListener('pointerdown', unlockSound)
+  }, [])
+
+  function testSound() {
+    const stop = startRinging()
+    setTimeout(stop, 1000)
+  }
 
   async function loadAlarms() {
     try {
@@ -437,6 +451,16 @@ export default function App() {
           {locError && !Number.isFinite(me.latitude) && (
             <div className="msg error">
               {locError} <button type="button" className="link-btn" onClick={detectOnce}>Tentar de novo</button>
+            </div>
+          )}
+
+          {alarms.length > 0 && (
+            <div className="armed" role="status">
+              <div>
+                <strong>{alarms.length === 1 ? 'Alarme ligado' : `${alarms.length} alarmes ligados`}</strong>
+                <span>Deixe esta página aberta, com a tela acesa e o volume alto.</span>
+              </div>
+              <button type="button" className="btn" onClick={testSound}>Testar som</button>
             </div>
           )}
 
