@@ -42,12 +42,12 @@ export default function AlarmAlert({ alert, onClose, onRepeat }) {
           )}
         </div>
 
-        {alert.mock && <p className="alarm-mock-tag">Exemplo com dados mock (Av. Paulista)</p>}
+        {alert.mock && <p className="alarm-mock-tag">Simulação (Av. Paulista)</p>}
 
         <div className="alarm-actions">
           {onRepeat && (
             <button type="button" className="btn" onClick={onRepeat}>
-              Repetir exemplo
+              Repetir simulação
             </button>
           )}
           <button type="button" className="btn primary btn-lg" onClick={onClose}>
