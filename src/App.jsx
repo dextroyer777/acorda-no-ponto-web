@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createAlarm, getServiceState, listAlarms, reportLocation } from './api'
 import AlarmAlert from './AlarmAlert'
 import MapView from './MapView'
-import { startRinging, unlockSound } from './ringer'
+import { startRinging, unlockSound, watchSound } from './ringer'
 import useWakeLock from './useWakeLock'
 
 const USER_ID = 'c0a80123-4567-4890-8123-456789abcdef'
@@ -115,6 +115,7 @@ export default function App() {
   const [focus, setFocus] = useState(null)
 
   const [alert, setAlert] = useState(null)
+  const [soundReady, setSoundReady] = useState(false)
   const [mockView, setMockView] = useState(false)
   const [mockPosition, setMockPosition] = useState({ latitude: null, longitude: null })
   const [demoRunning, setDemoRunning] = useState(false)
@@ -138,12 +139,15 @@ export default function App() {
   const inside = Number.isFinite(distance) && Number.isFinite(Number(effectiveRadius)) && distance <= Number(effectiveRadius)
   const hasDestination = Number.isFinite(destination.latitude) && Number.isFinite(destination.longitude)
 
-  useWakeLock(alarms.length > 0)
+  useWakeLock(alarms.length > 0 || alert !== null)
 
   useEffect(() => {
-    window.addEventListener('pointerdown', unlockSound)
-    return () => window.removeEventListener('pointerdown', unlockSound)
+    // click, e não pointerdown: no celular, só o fim do toque conta como permissão para o som
+    window.addEventListener('click', unlockSound)
+    return () => window.removeEventListener('click', unlockSound)
   }, [])
+
+  useEffect(() => watchSound(setSoundReady), [])
 
   function testSound() {
     const stop = startRinging()
@@ -455,10 +459,14 @@ export default function App() {
           )}
 
           {alarms.length > 0 && (
-            <div className="armed" role="status">
+            <div className={`armed ${soundReady ? '' : 'muted-sound'}`} role="status">
               <div>
                 <strong>{alarms.length === 1 ? 'Alarme ligado' : `${alarms.length} alarmes ligados`}</strong>
-                <span>Deixe esta página aberta, com a tela acesa e o volume alto.</span>
+                <span>
+                  {soundReady
+                    ? 'Deixe esta página aberta, com a tela acesa e o volume alto.'
+                    : 'O som ainda está bloqueado pelo navegador. Toque em Testar som para liberar.'}
+                </span>
               </div>
               <button type="button" className="btn" onClick={testSound}>Testar som</button>
             </div>

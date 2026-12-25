@@ -1,16 +1,35 @@
 // Toque do alarme feito no próprio navegador, sem arquivo de áudio.
-// O navegador só libera som depois de um toque na tela: por isso unlockSound() roda no primeiro gesto.
+// O navegador só libera som depois de um toque na tela: por isso unlockSound() roda nos cliques.
 const RING_EVERY_MS = 1200
 const BEEPS = [[880, 0], [1175, 0.2], [880, 0.4], [1175, 0.6]]
 const VIBRATION = [500, 150, 500]
 
 let context = null
+const listeners = new Set()
 
-export function unlockSound() {
+const isReady = () => context?.state === 'running'
+const notify = () => listeners.forEach((listener) => listener(isReady()))
+
+/** Avisa quando o som fica liberado ou bloqueado; devolve a função que cancela o aviso. */
+export function watchSound(listener) {
+  listeners.add(listener)
+  listener(isReady())
+  return () => listeners.delete(listener)
+}
+
+export async function unlockSound() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext
   if (!AudioContextClass) return
-  context = context || new AudioContextClass()
-  if (context.state !== 'running') context.resume().catch(() => {})
+  if (!context) {
+    context = new AudioContextClass()
+    context.onstatechange = notify
+  }
+  try {
+    if (!isReady()) await context.resume()
+  } catch {
+    // continua bloqueado; a tela mostra o aviso
+  }
+  notify()
 }
 
 function beep(frequency, delay) {
@@ -27,17 +46,25 @@ function beep(frequency, delay) {
   oscillator.stop(start + 0.18)
 }
 
-function ringOnce() {
-  if (context?.state === 'running') BEEPS.forEach(([frequency, delay]) => beep(frequency, delay))
-  navigator.vibrate?.(VIBRATION)
+function playTune() {
+  if (isReady()) BEEPS.forEach(([frequency, delay]) => beep(frequency, delay))
 }
 
 /** Toca e vibra até a função devolvida ser chamada. */
 export function startRinging() {
-  unlockSound()
-  ringOnce()
-  const timer = setInterval(ringOnce, RING_EVERY_MS)
+  let stopped = false
+  const vibrate = () => navigator.vibrate?.(VIBRATION)
+
+  vibrate()
+  // liberar o som leva um instante: a primeira volta espera por ele
+  unlockSound().then(() => { if (!stopped) playTune() })
+  const timer = setInterval(() => {
+    vibrate()
+    playTune()
+  }, RING_EVERY_MS)
+
   return () => {
+    stopped = true
     clearInterval(timer)
     navigator.vibrate?.(0)
   }
