@@ -7,6 +7,8 @@ import { startRinging, unlockSound, watchSound } from './ringer'
 import useWakeLock from './useWakeLock'
 
 const USER_ID = 'c0a80123-4567-4890-8123-456789abcdef'
+// A simulação usa a API real com outro usuário, para não disparar os alarmes de verdade
+const DEMO_USER_ID = 'c0a80123-4567-4890-8123-456789abcde0'
 
 // Dados mock para demonstrar o disparo do alarme sem precisar se deslocar fisicamente
 const MOCK_DEST = { latitude: -23.561414, longitude: -46.655881, name: 'Av. Paulista, São Paulo' }
@@ -372,13 +374,13 @@ export default function App() {
     setFocus({ center: [MOCK_DEST.latitude, MOCK_DEST.longitude], zoom: 14, key: Date.now() })
 
     const mockReport = (meters) =>
-      reportLocation({ userId: USER_ID, ...mockPointAt(meters) })
+      reportLocation({ userId: DEMO_USER_ID, ...mockPointAt(meters) })
 
     try {
-      appendDemoLog('Destino mock: Av. Paulista, São Paulo (raio 200 m)')
+      appendDemoLog('Destino: Av. Paulista, São Paulo (raio 200 m)')
       const created = await createAlarm({
-        userId: USER_ID,
-        name: 'Mock - Av. Paulista',
+        userId: DEMO_USER_ID,
+        name: 'Simulação - Av. Paulista',
         latitude: MOCK_DEST.latitude,
         longitude: MOCK_DEST.longitude,
         radiusMeters: MOCK_RADIUS,
@@ -429,8 +431,8 @@ export default function App() {
       await showServiceState('reativado')
       setFocus({ center: [MOCK_DEST.latitude, MOCK_DEST.longitude], zoom: 14, key: Date.now() })
     } catch (e) {
-      appendDemoLog(`Falha na demo: ${e.message}`)
-      setMessage({ type: 'error', text: `Falha na demonstração mock: ${e.message}` })
+      appendDemoLog(`Falha na simulação: ${e.message}`)
+      setMessage({ type: 'error', text: `Falha na simulação: ${e.message}` })
     } finally {
       setDemoRunning(false)
       await loadAlarms()
@@ -456,7 +458,7 @@ export default function App() {
         </div>
         <div className={`loc-pill ${mockView ? 'mock' : (Number.isFinite(me.latitude) ? 'ok' : (locError ? 'err' : ''))}`}>
           <span className="loc-pill-dot" />
-          {mockView ? 'Exemplo mock' : (Number.isFinite(me.latitude) ? 'Localização ativa' : (locError ? 'Sem localização' : 'Localizando...'))}
+          {mockView ? 'Simulação' : (Number.isFinite(me.latitude) ? 'Localização ativa' : (locError ? 'Sem localização' : 'Localizando...'))}
         </div>
       </header>
 
@@ -471,7 +473,7 @@ export default function App() {
             focus={focus}
           />
           {pickMode && !mockView && <div className="pick-hint">Toque no mapa para definir o destino</div>}
-          {mockView && <div className="pick-hint mock-hint">Exemplo com dados mock · Av. Paulista</div>}
+          {mockView && <div className="pick-hint mock-hint">Simulação · Av. Paulista</div>}
         </div>
 
         <section className="panel">
@@ -618,8 +620,8 @@ export default function App() {
           <div className="card demo-card">
             <div className="card-head">
               <div>
-                <h2>Exemplo com mock</h2>
-                <p className="muted small">Simula a chegada e mostra o alerta em tela, sem sair do lugar.</p>
+                <h2>Simular chegada</h2>
+                <p className="muted small">Veja o alerta funcionando sem sair do lugar. Seus alarmes não são afetados.</p>
               </div>
             </div>
 
@@ -629,7 +631,7 @@ export default function App() {
               onClick={runMockDemo}
               disabled={demoRunning}
             >
-              {demoRunning ? 'Simulando deslocamento...' : 'Rodar exemplo de chegada (mock)'}
+              {demoRunning ? 'Simulando deslocamento...' : 'Simular chegada na Av. Paulista'}
             </button>
 
             {mockView && (

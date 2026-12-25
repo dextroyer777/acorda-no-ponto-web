@@ -20,10 +20,10 @@ Este front descreve e permite testar o microserviço construído em `../acorda-n
 - **Onde você está**: localização automática por GPS (`watchPosition`), exibida como ponto azul pulsante; sem campos manuais de latitude/longitude.
 - **Raio**: ajuste de 50 m a 2 km.
 - **Chegada automática**: com a página aberta, cada leitura do GPS confere os alarmes ativos; ao entrar no raio o alerta aparece sozinho, mesmo sem rede. O servidor é avisado na chegada e a cada 30 m de deslocamento.
-- **Alerta em tela**: disparo real ou simulado abre um modal de alarme com botão *Dispensar* (e *Repetir exemplo* no modo mock).
 - **Som e vibração**: o alerta toca e vibra até ser dispensado. O navegador só libera som depois do primeiro toque na tela; *Testar som* confirma o volume. Com alarme ligado, a tela fica acesa.
 - **Limite**: com a tela apagada ou a página fechada o navegador para o GPS e o alarme não toca. Para isso é preciso um aplicativo.
-- **Exemplo com mock**: o botão *Rodar exemplo de chegada (mock)* usa coordenadas fixas da Av. Paulista (raio 200 m) contra a API real, simula 1 km → 500 m → 100 m (tempos acelerados), mostra o log timestampado, dispara o alerta em tela e demonstra a pausa/reativação do serviço. Não exige deslocamento físico nem GPS.
+- **Alerta em tela**: disparo real ou simulado abre um modal de alarme com botão *Dispensar* (e *Repetir simulação* no modo simulado).
+- **Simular chegada**: o botão *Simular chegada na Av. Paulista* usa um usuário separado, para não disparar alarmes reais, e coordenadas fixas da Av. Paulista (raio 200 m) contra a API real, simula 1 km → 500 m → 100 m (tempos acelerados), mostra o log timestampado, dispara o alerta em tela e demonstra a pausa/reativação do serviço. Não exige deslocamento físico nem GPS.
 - **Visual**: cards, glow suave no campo obrigatório, fundo escuro cinza fosco (60-30-10), responsivo para Android.
 
 ## Pré-requisitos
