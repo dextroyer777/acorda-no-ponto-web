@@ -242,6 +242,17 @@ button { -webkit-tap-highlight-color: transparent; }
 .msg.error { background: #352b2c; border-color: #5a3f42; color: #e3bcbc; }
 .msg.info { background: #2a2f33; border-color: #3f474c; color: #c8d2cf; }
 
+.armed {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 13px 14px; border-radius: 12px;
+  background: #27322f; border: 1px solid #3f5a51; color: #b7dbc9;
+}
+.armed.muted-sound { background: #333029; border-color: #6d6049; color: #e7d5b2; }
+.armed.muted-sound span { color: #cbbb9b; }
+.armed strong { display: block; font-size: 0.9rem; }
+.armed span { display: block; margin-top: 2px; font-size: 0.8rem; line-height: 1.5; color: #a9bfb6; }
+.armed .btn { min-height: 40px; padding: 8px 14px; font-size: 0.84rem; flex: 0 0 auto; }
+
 .footnote {
   margin: 2px 0 0;
   font-size: 0.75rem;

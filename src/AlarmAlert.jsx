@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useEffect } from 'react'
+import { startRinging } from './ringer'
 
 function formatTime(iso) {
   if (!iso) return '—'
@@ -8,6 +9,8 @@ function formatTime(iso) {
 }
 
 export default function AlarmAlert({ alert, onClose, onRepeat }) {
+  useEffect(() => (alert ? startRinging() : undefined), [alert])
+
   if (!alert) return null
 
   return (
