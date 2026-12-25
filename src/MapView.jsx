@@ -2,16 +2,7 @@ import React, { useEffect } from 'react'
 import { MapContainer, TileLayer, Marker, Circle, useMap, useMapEvents } from 'react-leaflet'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIcon from 'leaflet/dist/images/marker-icon.png'
-import markerShadow from 'leaflet/dist/images/marker-shadow.png'
-
-delete L.Icon.Default.prototype._getIconUrl
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-})
+import { focusOn } from './mapFocus'
 
 const DEFAULT_CENTER = [-23.5505, -46.6333]
 
@@ -20,6 +11,13 @@ const hereIcon = L.divIcon({
   html: '<span class="here-pulse"></span><span class="here-dot"></span>',
   iconSize: [24, 24],
   iconAnchor: [12, 12],
+})
+
+const pinIcon = L.divIcon({
+  className: 'pin-icon',
+  html: '<svg viewBox="0 0 34 44"><path d="M17 43C17 43 32 27 32 16.5A15 15 0 0 0 2 16.5C2 27 17 43 17 43Z"/><circle cx="17" cy="16.5" r="5.5"/></svg>',
+  iconSize: [34, 44],
+  iconAnchor: [17, 43],
 })
 
 function ClickToSet({ onPick }) {
@@ -51,7 +49,7 @@ function PanTo({ focus }) {
     if (!focus?.center) return
     const [lat, lng] = focus.center
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return
-    map.setView([lat, lng], focus.zoom || 16, { animate: true })
+    focusOn(map, [lat, lng], focus.zoom || 16)
   }, [focus?.key])
   return null
 }
@@ -63,7 +61,7 @@ function RecenterButton({ center }) {
     <button
       type="button"
       className="recenter-btn"
-      onClick={() => map.setView(center, 16, { animate: true })}
+      onClick={() => focusOn(map, center, 16)}
       aria-label="Ir para minha localização"
       title="Minha localização"
     >
@@ -97,17 +95,17 @@ export default function MapView({ me, destination, radiusMeters, onPick, locatin
               <Circle
                 center={[me.latitude, me.longitude]}
                 radius={me.accuracy}
-                pathOptions={{ color: '#7aa7d6', fillColor: '#7aa7d6', fillOpacity: 0.08, weight: 1 }}
+                className="accuracy-area"
               />
             )}
           </>
         )}
-        {hasDest && <Marker position={[destination.latitude, destination.longitude]} />}
+        {hasDest && <Marker position={[destination.latitude, destination.longitude]} icon={pinIcon} />}
         {hasDest && Number.isFinite(Number(radiusMeters)) && Number(radiusMeters) > 0 && (
           <Circle
             center={[destination.latitude, destination.longitude]}
             radius={Number(radiusMeters)}
-            pathOptions={{ color: '#8fc7ab', fillColor: '#8fc7ab', fillOpacity: 0.13, weight: 2 }}
+            className="alarm-area"
           />
         )}
       </MapContainer>

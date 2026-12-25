@@ -24,7 +24,7 @@ Este front descreve e permite testar o microserviço construído em `../acorda-n
 - **Limite**: com a tela apagada ou a página fechada o navegador para o GPS e o alarme não toca. Para isso é preciso um aplicativo.
 - **Alerta em tela**: disparo real ou simulado abre um modal de alarme com botão *Dispensar* (e *Repetir simulação* no modo simulado).
 - **Simular chegada**: o botão *Simular chegada na Av. Paulista* usa um usuário separado, para não disparar alarmes reais, e coordenadas fixas da Av. Paulista (raio 200 m) contra a API real, simula 1 km → 500 m → 100 m (tempos acelerados), mostra o log timestampado, dispara o alerta em tela e demonstra a pausa/reativação do serviço. Não exige deslocamento físico nem GPS.
-- **Visual**: cards, glow suave no campo obrigatório, fundo escuro cinza fosco (60-30-10), responsivo para Android.
+- **Visual**: o mapa ocupa a tela e o resto flutua em relevo sobre ele; a ilha do topo mostra a distância até o alarme e abre com a lista; tema claro ou escuro conforme o sistema; responsivo para Android.
 
 ## Pré-requisitos
 
@@ -60,5 +60,7 @@ npm run preview
 - `src/MapView.jsx` — mapa Leaflet (posição atual, destino, raio, seleção de ponto)
 - `src/arrival.js` — regra de chegada (distância, raio, deslocamento); testes com `npm test`
 - `src/api.js` — cliente da API do microserviço
-- `src/styles.css` — estilos (dark matte 60-30-10, alerta, demo)
+- `src/StatusIsland.jsx` + `src/useSpringSize.js` — ilha do topo e a mola que a abre
+- `src/mapFocus.js` — centraliza o mapa na parte que o painel não cobre
+- `src/styles.css` — cores e relevo em variáveis, claro e escuro
 - `docs/` — documentação do front e referência do microserviço

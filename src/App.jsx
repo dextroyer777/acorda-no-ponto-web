@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createAlarm, getServiceState, listAlarms, reportLocation } from './api'
 import AlarmAlert from './AlarmAlert'
 import MapView from './MapView'
+import StatusIsland from './StatusIsland'
 import { alarmsReached, distanceMeters, movedEnough } from './arrival'
 import { startRinging, unlockSound, watchSound } from './ringer'
 import useWakeLock from './useWakeLock'
@@ -134,6 +135,28 @@ export default function App() {
     if (!Number.isFinite(selectedPoint.latitude) || !Number.isFinite(selectedPoint.longitude)) return null
     return distanceMeters(me, selectedPoint)
   }, [me, selectedPoint])
+
+  const hasMe = Number.isFinite(me.latitude) && Number.isFinite(me.longitude)
+  const armed = useMemo(() => alarms
+    .map((alarm) => ({ ...alarm, distance: hasMe ? distanceMeters(me, alarm) : null }))
+    .sort((a, b) => a.distance - b.distance), [alarms, me, hasMe])
+
+  const status = islandStatus()
+
+  function islandStatus() {
+    if (mockView) return { tone: 'on', title: 'Simulação', detail: 'Av. Paulista' }
+    if (!hasMe) {
+      return locError
+        ? { tone: 'bad', title: 'Sem localização', detail: '' }
+        : { tone: '', title: 'Localizando…', detail: '' }
+    }
+    if (armed.length === 0) return { tone: '', title: 'Nenhum alarme', detail: '' }
+    return { tone: soundReady ? 'on' : 'warn', title: fmtMeters(armed[0].distance), detail: `até ${armed[0].name}` }
+  }
+
+  function showAlarm(alarm) {
+    setFocus({ center: [alarm.latitude, alarm.longitude], zoom: 16, key: Date.now() })
+  }
 
   const inside = Number.isFinite(distance) && Number.isFinite(Number(effectiveRadius)) && distance <= Number(effectiveRadius)
   const hasDestination = Number.isFinite(destination.latitude) && Number.isFinite(destination.longitude)
@@ -447,20 +470,32 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 10c0 7-9 12-9 12S3 17 3 10a9 9 0 0 1 18 0Z" /><circle cx="12" cy="10" r="3" />
-            </svg>
-          </div>
-          <span className="brand-name">Acorda no Ponto</span>
-        </div>
-        <div className={`loc-pill ${mockView ? 'mock' : (Number.isFinite(me.latitude) ? 'ok' : (locError ? 'err' : ''))}`}>
-          <span className="loc-pill-dot" />
-          {mockView ? 'Simulação' : (Number.isFinite(me.latitude) ? 'Localização ativa' : (locError ? 'Sem localização' : 'Localizando...'))}
-        </div>
-      </header>
+      <StatusIsland {...status}>
+        {armed.length > 0 ? (
+          <ul className="armed-list">
+            {armed.map((alarm) => (
+              <li key={alarm.id}>
+                <button type="button" data-close-island onClick={() => showAlarm(alarm)}>
+                  <span>
+                    <strong>{alarm.name}</strong>
+                    <small>Toca a {fmtMeters(alarm.radiusMeters)} do ponto</small>
+                  </span>
+                  <b>{armed.length > 1 ? fmtMeters(alarm.distance) : 'Ver no mapa'}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="island-note">Escolha um destino no painel e salve. A distância até ele aparece aqui.</p>
+        )}
+        {locError && !hasMe
+          ? <button type="button" className="btn btn-block" onClick={detectOnce}>Tentar de novo</button>
+          : armed.length > 0 && (
+            <button type="button" className="btn btn-block" onClick={checkArrival} disabled={checking}>
+              {checking ? 'Verificando…' : 'Verificar agora'}
+            </button>
+          )}
+      </StatusIsland>
 
       <main className="layout">
         <div className="map-area">
@@ -478,9 +513,8 @@ export default function App() {
 
         <section className="panel">
           <div className="panel-title">
-            <p className="eyebrow">Alarme de chegada</p>
-            <h1>Defina o destino</h1>
-            <p className="muted">Informe o CEP para achar a região e marque o ponto exato no mapa.</p>
+            <p className="brand">Acorda no Ponto</p>
+            <h1>Onde você quer acordar?</h1>
           </div>
 
           {message.text && <div className={`msg ${message.type}`}>{message.text}</div>}
@@ -507,8 +541,8 @@ export default function App() {
           <div className={`card ${!hasDestination ? 'card-required' : ''}`}>
             <div className="card-head">
               <div>
-                <h2>Destino do alarme <span className="req">*</span></h2>
-                <p className="muted small">CEP localiza a região. O ícone marca o ponto exato no mapa.</p>
+                <h2>Destino</h2>
+                <p className="muted small">O CEP acha a região. Toque no mapa para marcar o ponto exato.</p>
               </div>
             </div>
 
@@ -545,7 +579,7 @@ export default function App() {
 
             <div className="helper-row">
               <span className={`helper ${cepStatus === 'error' ? 'err' : (cepStatus === 'ok' ? 'ok' : '')}`}>
-                {cepStatus === 'loading' ? 'Buscando CEP...' : (cepMessage || 'Detecção automática ao digitar o CEP.')}
+                {cepStatus === 'loading' ? 'Buscando CEP...' : cepMessage}
               </span>
             </div>
 
@@ -558,14 +592,7 @@ export default function App() {
           </div>
 
           <div className="card">
-            <div className="card-head">
-              <div>
-                <h2>Ajustes</h2>
-                <p className="muted small">Raio de disparo e nome.</p>
-              </div>
-            </div>
-
-            {Number.isFinite(distance) && (
+            {hasDestination && Number.isFinite(distance) && (
               <div className={`distance-card ${inside ? 'inside' : ''}`}>
                 <div>
                   <span className="distance-label">{inside ? 'Dentro do raio' : 'Distância até o ponto'}</span>
@@ -589,6 +616,7 @@ export default function App() {
                 value={radiusMeters}
                 onChange={(e) => setRadiusMeters(Number(e.target.value))}
                 className="range"
+                style={{ '--fill': (radiusMeters - 50) / 1950 }}
               />
               <div className="range-scale"><span>50 m</span><span>2 km</span></div>
             </div>
@@ -609,25 +637,16 @@ export default function App() {
             <button type="button" className="btn primary btn-block btn-lg" onClick={saveAlarm} disabled={saving || !hasDestination}>
               {saving ? 'Salvando...' : 'Salvar alarme'}
             </button>
-
-            {activeAlarm && Number.isFinite(me.latitude) && (
-              <button type="button" className="btn btn-block" onClick={checkArrival} disabled={checking}>
-                {checking ? 'Verificando...' : 'Verificar minha localização agora'}
-              </button>
-            )}
           </div>
 
-          <div className="card demo-card">
-            <div className="card-head">
-              <div>
-                <h2>Simular chegada</h2>
-                <p className="muted small">Veja o alerta funcionando sem sair do lugar. Seus alarmes não são afetados.</p>
-              </div>
-            </div>
+          <details className="card demo-card">
+            <summary>Simular chegada</summary>
+            <div className="demo-body">
+              <p className="muted small">Veja o alerta funcionando sem sair do lugar. Seus alarmes não são afetados.</p>
 
             <button
               type="button"
-              className="btn primary btn-block btn-lg"
+              className="btn btn-block"
               onClick={runMockDemo}
               disabled={demoRunning}
             >
@@ -653,9 +672,10 @@ export default function App() {
                 {demoState.pausedAt ? ` · pausedAt ${formatIsoTime(demoState.pausedAt)}` : ''}
               </span>
             )}
-          </div>
+            </div>
+          </details>
 
-          <p className="footnote">CEP por ViaCEP (gratuito) + mapa OpenStreetMap. O ponto exato é definido no mapa.</p>
+          <p className="footnote">CEP por ViaCEP, mapa por OpenStreetMap.</p>
         </section>
       </main>
 

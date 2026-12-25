@@ -24,8 +24,7 @@ export default function AlarmAlert({ alert, onClose, onRepeat }) {
           </svg>
         </div>
 
-        <p className="alarm-eyebrow">Alarme de chegada</p>
-        <h2 id="alarm-title">Você chegou ao destino!</h2>
+        <h2 id="alarm-title">Você chegou!</h2>
         <p className="alarm-destination">{alert.name || 'Ponto de destino'}</p>
 
         <div className="alarm-meta">
@@ -34,7 +33,7 @@ export default function AlarmAlert({ alert, onClose, onRepeat }) {
             <strong>{formatTime(alert.triggeredAt)}</strong>
           </div>
           <div>
-            <span>Distância reportada</span>
+            <span>Distância</span>
             <strong>{alert.distance || 'Dentro do raio'}</strong>
           </div>
           {alert.pausedAt && (
@@ -48,14 +47,14 @@ export default function AlarmAlert({ alert, onClose, onRepeat }) {
         {alert.mock && <p className="alarm-mock-tag">Simulação (Av. Paulista)</p>}
 
         <div className="alarm-actions">
+          <button type="button" className="btn primary btn-lg" onClick={onClose}>
+            Dispensar alarme
+          </button>
           {onRepeat && (
             <button type="button" className="btn" onClick={onRepeat}>
               Repetir simulação
             </button>
           )}
-          <button type="button" className="btn primary btn-lg" onClick={onClose}>
-            Dispensar alarme
-          </button>
         </div>
       </div>
     </div>
