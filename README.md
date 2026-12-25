@@ -1,0 +1,58 @@
+# Acorda no Ponto — Web (Documentação + Demo)
+
+Front-end React (Vite) que documenta e demonstra o microserviço **Acorda no Ponto**, com mapa interativo, alerta visual de chegada e exemplo com dados mock.
+
+## O que este projeto representa
+
+Este front descreve e permite testar o microserviço construído em `../acorda-no-ponto`:
+
+- Cadastro de alarmes por geofence (`POST /api/v1/alarms`)
+- Listagem de alarmes ativos (`GET /api/v1/alarms?userId=...`)
+- Reporte de localização e disparo por chegada (`POST /api/v1/location-reports`)
+- **Alerta em tela** (`AlarmAlert.jsx`) quando o alarme dispara: modal com nome do destino, horário do disparo, distância e timestamp de pausa do serviço
+- **Pausa por timestamp**: ao chegar, o backend grava `pausedAt` e interrompe o publicador; só reativa com deslocamento >= 30 m (`GET /api/v1/service-state`)
+- Regra de negócio: geofence circular (Haversine), 1 disparo por alarme (transição atômica `ACTIVE -> TRIGGERED`)
+- Persistência SQLite + outbox transacional + publicação Kafka (`alarm-arrived`)
+
+## UX
+
+- **Destino**: informe o CEP (detecção automática via ViaCEP + geocodificação Nominatim/OSM) ou clique no **ícone de mira** para marcar o ponto exato no mapa Leaflet.
+- **Onde você está**: localização automática por GPS (`watchPosition`), exibida como ponto azul pulsante; sem campos manuais de latitude/longitude.
+- **Raio**: ajuste de 50 m a 2 km.
+- **Alerta em tela**: disparo real ou simulado abre um modal de alarme com botão *Dispensar* (e *Repetir exemplo* no modo mock).
+- **Exemplo com mock**: o botão *Rodar exemplo de chegada (mock)* usa coordenadas fixas da Av. Paulista (raio 200 m) contra a API real, simula 1 km → 500 m → 100 m (tempos acelerados), mostra o log timestampado, dispara o alerta em tela e demonstra a pausa/reativação do serviço. Não exige deslocamento físico nem GPS.
+- **Visual**: cards, glow suave no campo obrigatório, fundo escuro cinza fosco (60-30-10), responsivo para Android.
+
+## Pré-requisitos
+
+- Node.js 18+ (npm)
+- Backend do microserviço rodando em `http://localhost:8080`
+
+## Rodar
+
+```bash
+npm install
+npm run dev
+```
+
+Acesse: <http://localhost:5173>
+
+O servidor de desenvolvimento faz proxy de `/api` para `http://localhost:8080` (ver `vite.config.js`).
+
+> Para geolocalização por GPS no celular, use `localhost` ou HTTPS (contexto seguro).
+
+## Build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Estrutura
+
+- `src/App.jsx` — UI (CEP, mapa, GPS, criação/verificação de alarme, exemplo mock)
+- `src/AlarmAlert.jsx` — modal de alerta visual de chegada
+- `src/MapView.jsx` — mapa Leaflet (posição atual, destino, raio, seleção de ponto)
+- `src/api.js` — cliente da API do microserviço
+- `src/styles.css` — estilos (dark matte 60-30-10, alerta, demo)
+- `docs/` — documentação do front e referência do microserviço
