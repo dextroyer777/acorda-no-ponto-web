@@ -9,7 +9,7 @@ Este front descreve e permite testar o microserviço construído em `../acorda-n
 - Cadastro de alarmes por geofence (`POST /api/v1/alarms`)
 - Listagem de alarmes ativos (`GET /api/v1/alarms?userId=...`)
 - Reporte de localização e disparo por chegada (`POST /api/v1/location-reports`)
-- **Alerta em tela** (`AlarmAlert.jsx`) quando o alarme dispara: modal com nome do destino, horário do disparo, distância e timestamp de pausa do serviço
+- **Alerta em tela** (`AlarmAlert.jsx`) quando o alarme dispara: modal com nome do destino, horário do disparo, distância e, no exemplo, timestamp de pausa do serviço
 - **Pausa por timestamp**: ao chegar, o backend grava `pausedAt` e interrompe o publicador; só reativa com deslocamento >= 30 m (`GET /api/v1/service-state`)
 - Regra de negócio: geofence circular (Haversine), 1 disparo por alarme (transição atômica `ACTIVE -> TRIGGERED`)
 - Persistência SQLite + outbox transacional + publicação Kafka (`alarm-arrived`)
@@ -19,6 +19,7 @@ Este front descreve e permite testar o microserviço construído em `../acorda-n
 - **Destino**: informe o CEP (detecção automática via ViaCEP + geocodificação Nominatim/OSM) ou clique no **ícone de mira** para marcar o ponto exato no mapa Leaflet.
 - **Onde você está**: localização automática por GPS (`watchPosition`), exibida como ponto azul pulsante; sem campos manuais de latitude/longitude.
 - **Raio**: ajuste de 50 m a 2 km.
+- **Chegada automática**: com a página aberta, cada leitura do GPS confere os alarmes ativos; ao entrar no raio o alerta aparece sozinho, mesmo sem rede. O servidor é avisado na chegada e a cada 30 m de deslocamento.
 - **Alerta em tela**: disparo real ou simulado abre um modal de alarme com botão *Dispensar* (e *Repetir exemplo* no modo mock).
 - **Exemplo com mock**: o botão *Rodar exemplo de chegada (mock)* usa coordenadas fixas da Av. Paulista (raio 200 m) contra a API real, simula 1 km → 500 m → 100 m (tempos acelerados), mostra o log timestampado, dispara o alerta em tela e demonstra a pausa/reativação do serviço. Não exige deslocamento físico nem GPS.
 - **Visual**: cards, glow suave no campo obrigatório, fundo escuro cinza fosco (60-30-10), responsivo para Android.
@@ -53,6 +54,7 @@ npm run preview
 - `src/App.jsx` — UI (CEP, mapa, GPS, criação/verificação de alarme, exemplo mock)
 - `src/AlarmAlert.jsx` — modal de alerta visual de chegada
 - `src/MapView.jsx` — mapa Leaflet (posição atual, destino, raio, seleção de ponto)
+- `src/arrival.js` — regra de chegada (distância, raio, deslocamento); testes com `npm test`
 - `src/api.js` — cliente da API do microserviço
 - `src/styles.css` — estilos (dark matte 60-30-10, alerta, demo)
 - `docs/` — documentação do front e referência do microserviço
