@@ -1,6 +1,6 @@
 const EARTH_RADIUS_METERS = 6371000
 
-// Mesmo limiar do backend (app.arrival.movement-threshold-meters)
+// Deslocamento mínimo entre dois envios de posição
 export const MOVEMENT_METERS = 30
 
 const toRad = (degrees) => (degrees * Math.PI) / 180

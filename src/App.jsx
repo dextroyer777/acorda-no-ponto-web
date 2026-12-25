@@ -124,7 +124,6 @@ export default function App() {
   const rungIds = useRef(new Set())
   const lastReported = useRef(null)
   const reporting = useRef(false)
-  const awaitingResume = useRef(false)
 
   const activeAlarm = useMemo(() => alarms.find(a => a.status === 'ACTIVE') || alarms[0] || null, [alarms])
   const selectedPoint = destination.latitude != null ? destination : (activeAlarm ? { latitude: activeAlarm.latitude, longitude: activeAlarm.longitude } : { latitude: null, longitude: null })
@@ -328,19 +327,17 @@ export default function App() {
     const news = reached.filter((alarm) => !rungIds.current.has(alarm.id))
     if (news.length > 0) ring(news, position)
 
-    // Depois da chegada, um último deslocamento é enviado para o backend sair da pausa
-    const onTheWay = (alarms.length > 0 || awaitingResume.current) && movedEnough(position, lastReported.current)
+    const onTheWay = alarms.length > 0 && movedEnough(position, lastReported.current)
     if (reporting.current || (reached.length === 0 && !onTheWay)) return
 
     reporting.current = true
     try {
-      const result = await reportLocation({
+      await reportLocation({
         userId: USER_ID,
         latitude: position.latitude,
         longitude: position.longitude,
       })
       lastReported.current = position
-      awaitingResume.current = result.triggeredCount > 0
       // sai da lista aqui mesmo: se dependesse de outra consulta e ela falhasse, o alarme ficaria "ligado" para sempre
       if (reached.length > 0) setAlarms((current) => current.filter((alarm) => !reached.some(({ id }) => id === alarm.id)))
     } catch {
@@ -379,9 +376,9 @@ export default function App() {
     try {
       const state = await getServiceState()
       setDemoState(state)
-      appendDemoLog(
-        `${label}: paused=${state.paused} pausedAt=${state.pausedAt ? formatIsoTime(state.pausedAt) : '—'}`
-      )
+      appendDemoLog(state.paused
+        ? `${label}: aviso na fila, Kafka fora do ar desde ${formatIsoTime(state.pausedAt)}`
+        : `${label}: envio de avisos normal`)
       return state
     } catch {
       return null
@@ -428,7 +425,7 @@ export default function App() {
       setMockPosition(mockPointAt(MOCK_OFFSETS['100 m']))
       appendDemoLog('A 100 m: dentro do raio — enviando localização...')
       const result = await mockReport(MOCK_OFFSETS['100 m'])
-      const state = await showServiceState('após chegada')
+      await showServiceState('após chegada')
 
       if (result.triggeredCount > 0) {
         appendDemoLog(`ALARME DISPAROU! (${result.triggeredCount} alarme)`)
@@ -436,7 +433,6 @@ export default function App() {
           name: MOCK_DEST.name,
           triggeredAt: new Date().toISOString(),
           distance: '100 m',
-          pausedAt: state?.pausedAt,
           mock: true,
         })
       } else {
@@ -445,13 +441,13 @@ export default function App() {
 
       await sleep(600)
       await mockReport(MOCK_OFFSETS['100 m'])
-      appendDemoLog('Parado no mesmo ponto: serviço segue pausado')
+      appendDemoLog('Parado no mesmo ponto: não toca de novo')
       await showServiceState('parado')
 
       setMockPosition(mockPointAt(MOCK_OFFSETS['300 m']))
-      appendDemoLog('Voltou a se deslocar (300 m): reativando serviço...')
+      appendDemoLog('Saiu do ponto (300 m): alarme já encerrado')
       await mockReport(MOCK_OFFSETS['300 m'])
-      await showServiceState('reativado')
+      await showServiceState('depois de sair')
       setFocus({ center: [MOCK_DEST.latitude, MOCK_DEST.longitude], zoom: 14, key: Date.now() })
     } catch (e) {
       appendDemoLog(`Falha na simulação: ${e.message}`)
@@ -668,8 +664,7 @@ export default function App() {
             )}
             {demoState && (
               <span className={`demo-state ${demoState.paused ? 'paused' : 'active'}`}>
-                Serviço {demoState.paused ? 'PAUSADO' : 'ATIVO'}
-                {demoState.pausedAt ? ` · pausedAt ${formatIsoTime(demoState.pausedAt)}` : ''}
+                {demoState.paused ? 'Avisos na fila, esperando o Kafka' : 'Envio de avisos normal'}
               </span>
             )}
             </div>
