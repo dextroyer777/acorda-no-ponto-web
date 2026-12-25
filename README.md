@@ -58,9 +58,18 @@ npm run preview
 - `src/ringer.js` — toque e vibração do alarme
 - `src/useWakeLock.js` — mantém a tela acesa com alarme ligado
 - `src/MapView.jsx` — mapa Leaflet (posição atual, destino, raio, seleção de ponto)
-- `src/arrival.js` — regra de chegada (distância, raio, deslocamento); testes com `npm test`
+- `src/arrival.js` — regra de chegada (distância, raio, deslocamento)
 - `src/api.js` — cliente da API do microserviço
 - `src/StatusIsland.jsx` + `src/useSpringSize.js` — ilha do topo e a mola que a abre
 - `src/mapFocus.js` — centraliza o mapa na parte que o painel não cobre
 - `src/styles.css` — cores e relevo em variáveis, claro e escuro
 - `docs/` — documentação do front e referência do microserviço
+
+## Testes
+
+```bash
+npm test
+npm run coverage
+```
+
+Rodam sem backend, internet nem GPS: `src/test/fakes.js` imita a API, o GPS e o áudio. O mapa é o Leaflet de verdade.
