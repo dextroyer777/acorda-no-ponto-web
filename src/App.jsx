@@ -298,7 +298,8 @@ export default function App() {
       })
       lastReported.current = position
       awaitingResume.current = result.triggeredCount > 0
-      if (result.triggeredCount > 0) await loadAlarms()
+      // sai da lista aqui mesmo: se dependesse de outra consulta e ela falhasse, o alarme ficaria "ligado" para sempre
+      if (reached.length > 0) setAlarms((current) => current.filter((alarm) => !reached.some(({ id }) => id === alarm.id)))
     } catch {
       // próxima leitura tenta de novo
     } finally {

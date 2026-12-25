@@ -20,7 +20,7 @@
 
 - `api.js` encapsula `/api/v1` (inclui `getServiceState`); `vite.config.js` faz proxy `/api -> localhost:8080`.
 - `App.jsx` mantém estado de GPS, CEP/destino, raio, alarmes, log do exemplo mock e estado do alerta.
-- `AlarmAlert.jsx` renderiza o alerta visual de chegada (modal `alertdialog`) a partir do `triggeredCount > 0` ou do exemplo mock.
+- `AlarmAlert.jsx` renderiza o alerta visual de chegada (modal `alertdialog`) quando o aparelho entra no raio (`arrival.js`) ou no exemplo mock.
 - O modo mock usa coordenadas fixas (Av. Paulista) e chama a API real, exercitando todo o fluxo sem GPS físico.
 
 ## Configuração (backend)

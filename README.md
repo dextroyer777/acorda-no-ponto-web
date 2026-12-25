@@ -9,7 +9,7 @@ Este front descreve e permite testar o microserviço construído em `../acorda-n
 - Cadastro de alarmes por geofence (`POST /api/v1/alarms`)
 - Listagem de alarmes ativos (`GET /api/v1/alarms?userId=...`)
 - Reporte de localização e disparo por chegada (`POST /api/v1/location-reports`)
-- **Alerta em tela** (`AlarmAlert.jsx`) quando o alarme dispara: modal com nome do destino, horário do disparo, distância e timestamp de pausa do serviço
+- **Alerta em tela** (`AlarmAlert.jsx`) quando o alarme dispara: modal com nome do destino, horário do disparo, distância e, no exemplo, timestamp de pausa do serviço
 - **Pausa por timestamp**: ao chegar, o backend grava `pausedAt` e interrompe o publicador; só reativa com deslocamento >= 30 m (`GET /api/v1/service-state`)
 - Regra de negócio: geofence circular (Haversine), 1 disparo por alarme (transição atômica `ACTIVE -> TRIGGERED`)
 - Persistência SQLite + outbox transacional + publicação Kafka (`alarm-arrived`)
