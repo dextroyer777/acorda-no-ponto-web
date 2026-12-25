@@ -36,12 +36,6 @@ export default function AlarmAlert({ alert, onClose, onRepeat }) {
             <span>Distância</span>
             <strong>{alert.distance || 'Dentro do raio'}</strong>
           </div>
-          {alert.pausedAt && (
-            <div>
-              <span>Serviço pausado às</span>
-              <strong>{formatTime(alert.pausedAt)}</strong>
-            </div>
-          )}
         </div>
 
         {alert.mock && <p className="alarm-mock-tag">Simulação (Av. Paulista)</p>}

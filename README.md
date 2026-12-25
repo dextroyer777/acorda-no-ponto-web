@@ -9,8 +9,8 @@ Este front descreve e permite testar o microserviço construído em `../acorda-n
 - Cadastro de alarmes por geofence (`POST /api/v1/alarms`)
 - Listagem de alarmes ativos (`GET /api/v1/alarms?userId=...`)
 - Reporte de localização e disparo por chegada (`POST /api/v1/location-reports`)
-- **Alerta em tela** (`AlarmAlert.jsx`) quando o alarme dispara: modal com nome do destino, horário do disparo, distância e, no exemplo, timestamp de pausa do serviço
-- **Pausa por timestamp**: ao chegar, o backend grava `pausedAt` e interrompe o publicador; só reativa com deslocamento >= 30 m (`GET /api/v1/service-state`)
+- **Alerta em tela** (`AlarmAlert.jsx`) quando o alarme dispara: nome do destino, horário do disparo e distância
+- **Aviso de chegada**: o backend envia o evento ao Kafka logo depois da chegada; se o Kafka cair, tenta de novo sozinho (`GET /api/v1/service-state`)
 - Regra de negócio: geofence circular (Haversine), 1 disparo por alarme (transição atômica `ACTIVE -> TRIGGERED`)
 - Persistência SQLite + outbox transacional + publicação Kafka (`alarm-arrived`)
 
@@ -23,7 +23,7 @@ Este front descreve e permite testar o microserviço construído em `../acorda-n
 - **Som e vibração**: o alerta toca e vibra até ser dispensado. O navegador só libera som depois do primeiro toque na tela; *Testar som* confirma o volume. Com alarme ligado, a tela fica acesa.
 - **Limite**: com a tela apagada ou a página fechada o navegador para o GPS e o alarme não toca. Para isso é preciso um aplicativo.
 - **Alerta em tela**: disparo real ou simulado abre um modal de alarme com botão *Dispensar* (e *Repetir simulação* no modo simulado).
-- **Simular chegada**: o botão *Simular chegada na Av. Paulista* usa um usuário separado, para não disparar alarmes reais, e coordenadas fixas da Av. Paulista (raio 200 m) contra a API real, simula 1 km → 500 m → 100 m (tempos acelerados), mostra o log timestampado, dispara o alerta em tela e demonstra a pausa/reativação do serviço. Não exige deslocamento físico nem GPS.
+- **Simular chegada**: o botão *Simular chegada na Av. Paulista* usa um usuário separado, para não disparar alarmes reais, e coordenadas fixas da Av. Paulista (raio 200 m) contra a API real, simula 1 km → 500 m → 100 m (tempos acelerados), mostra o log timestampado, dispara o alerta em tela e mostra se o envio de avisos está normal. Não exige deslocamento físico nem GPS.
 - **Visual**: o mapa ocupa a tela e o resto flutua em relevo sobre ele; a ilha do topo mostra a distância até o alarme e abre com a lista; tema claro ou escuro conforme o sistema; responsivo para Android.
 
 ## Pré-requisitos

@@ -3,17 +3,16 @@
 ## Camadas
 
 - **domain**: `WakeAlarm`, `Geofence` (Haversine), `GeoPoint` (`distanceMetersTo`), `AlarmArrived`. Sem dependência de framework.
-- **application**: casos de uso `RegisterWakeAlarm`, `ListActiveWakeAlarms`, `ReportLocation`; controle de estado `ArrivalPauseState`; portas `ActiveWakeAlarmQuery`, `WakeAlarmRegistration`, `ArrivalOutbox`, `PendingArrivalEvents`.
+- **application**: casos de uso `RegisterWakeAlarm`, `ListActiveWakeAlarms`, `ReportLocation`; espera entre envios `PublishRetryState`; portas `ActiveWakeAlarmQuery`, `WakeAlarmRegistration`, `ArrivalOutbox`, `PendingArrivalEvents`.
 - **adapters.in.web**: `WakeAlarmController`, `ReportLocationController`, `ServiceStateController`, DTOs, `ApiExceptionHandler`.
 - **adapters.out.persistence**: entidades JPA + repositórios + adaptadores (SQLite). Outbox transacional.
-- **adapters.out.messaging**: `KafkaArrivalPublisher` (agendado, lê outbox e publica; respeita a pausa).
+- **adapters.out.messaging**: `KafkaArrivalPublisher` (agendado, lê outbox e publica; respeita a espera entre tentativas).
 - **config**: `ClockConfiguration`, `OpenApiConfiguration`.
 
 ## Garantias
 
 - **Disparo único**: `triggerIfActive` atualiza somente quando `status=ACTIVE` e retorna contagem; só então grava o evento na outbox (mesma transação).
-- **Pausa na chegada**: `ArrivalPauseState.pauseOnArrival` registra `pausedAt` e suspende `KafkaArrivalPublisher`, evitando chamadas/erros repetidos quando não há broker. Se a publicação falhar, `pauseOnPublishFailure` também pausa com timestamp.
-- **Reativação por deslocamento**: cada `POST /api/v1/location-reports` mede o deslocamento desde a última posição (`GeoPoint.distanceMetersTo`); apenas com movimento >= `app.arrival.movement-threshold-meters` (padrão 30 m) o serviço reativa e grava `lastMovementAt`. O estado é consultável em `GET /api/v1/service-state`.
+- **Nova tentativa com espera**: se a publicação falhar, `PublishRetryState` registra `pausedAt` e agenda `retryAt` (1 s, 2 s, 4 s… até 60 s). A chegada não pausa nada. Consultável em `GET /api/v1/service-state`.
 - **At-least-once**: publicação pode repetir em falha após envio; consumidor deve ser idempotente (chave = `alarmId`).
 
 ## Front (camada de apresentação)
@@ -30,4 +29,5 @@
 - `KAFKA_MAX_BLOCK_MS` (default `3000`)
 - `ALARM_ARRIVED_TOPIC` (default `alarm-arrived`)
 - `OUTBOX_PUBLISH_DELAY_MS` (default `1000`)
-- `MOVEMENT_THRESHOLD_METERS` (default `30`)
+- `OUTBOX_RETRY_INITIAL_DELAY` (default `1s`)
+- `OUTBOX_RETRY_MAX_DELAY` (default `60s`)
