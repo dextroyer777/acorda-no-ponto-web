@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createAlarm, getServiceState, listAlarms, reportLocation } from './api'
 import AlarmAlert from './AlarmAlert'
 import MapView from './MapView'
+import { alarmsReached, distanceMeters, movedEnough } from './arrival'
 
 const USER_ID = 'c0a80123-4567-4890-8123-456789abcdef'
 
@@ -20,14 +21,6 @@ const formatIsoTime = (iso) => {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleTimeString('pt-BR', { hour12: false })
 }
 
-function toRad(v) { return (v * Math.PI) / 180 }
-function haversineMeters(lat1, lon1, lat2, lon2) {
-  const R = 6371000
-  const dLat = toRad(lat2 - lat1)
-  const dLon = toRad(lon2 - lon1)
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2
-  return 2 * R * Math.asin(Math.sqrt(a))
-}
 function fmtMeters(m) {
   if (!Number.isFinite(m)) return '—'
   if (m < 1000) return `${Math.round(m)} m`
@@ -122,6 +115,10 @@ export default function App() {
   const watchId = useRef(null)
   const didInit = useRef(false)
   const lastCepLookup = useRef('')
+  const rungIds = useRef(new Set())
+  const lastReported = useRef(null)
+  const reporting = useRef(false)
+  const awaitingResume = useRef(false)
 
   const activeAlarm = useMemo(() => alarms.find(a => a.status === 'ACTIVE') || alarms[0] || null, [alarms])
   const selectedPoint = destination.latitude != null ? destination : (activeAlarm ? { latitude: activeAlarm.latitude, longitude: activeAlarm.longitude } : { latitude: null, longitude: null })
@@ -130,7 +127,7 @@ export default function App() {
   const distance = useMemo(() => {
     if (!Number.isFinite(me.latitude) || !Number.isFinite(me.longitude)) return null
     if (!Number.isFinite(selectedPoint.latitude) || !Number.isFinite(selectedPoint.longitude)) return null
-    return haversineMeters(me.latitude, me.longitude, selectedPoint.latitude, selectedPoint.longitude)
+    return distanceMeters(me, selectedPoint)
   }, [me, selectedPoint])
 
   const inside = Number.isFinite(distance) && Number.isFinite(Number(effectiveRadius)) && distance <= Number(effectiveRadius)
@@ -270,27 +267,59 @@ export default function App() {
     }
   }
 
+  function ring(reached, position) {
+    reached.forEach((alarm) => rungIds.current.add(alarm.id))
+    const nearest = Math.min(...reached.map((alarm) => distanceMeters(position, alarm)))
+    setMessage({ type: 'ok', text: 'Você chegou! O alarme foi disparado.' })
+    setAlert({
+      name: reached.map((alarm) => alarm.name).join(', ') || 'Ponto de destino',
+      triggeredAt: new Date().toISOString(),
+      distance: fmtMeters(nearest),
+    })
+  }
+
+  // Quem decide tocar é o aparelho; o servidor só registra. Sem rede, o alerta aparece do mesmo jeito
+  // e o registro é tentado de novo na próxima leitura do GPS.
+  async function trackPosition(position) {
+    const reached = alarmsReached(position, alarms)
+    const news = reached.filter((alarm) => !rungIds.current.has(alarm.id))
+    if (news.length > 0) ring(news, position)
+
+    // Depois da chegada, um último deslocamento é enviado para o backend sair da pausa
+    const onTheWay = (alarms.length > 0 || awaitingResume.current) && movedEnough(position, lastReported.current)
+    if (reporting.current || (reached.length === 0 && !onTheWay)) return
+
+    reporting.current = true
+    try {
+      const result = await reportLocation({
+        userId: USER_ID,
+        latitude: position.latitude,
+        longitude: position.longitude,
+      })
+      lastReported.current = position
+      awaitingResume.current = result.triggeredCount > 0
+      if (result.triggeredCount > 0) await loadAlarms()
+    } catch {
+      // próxima leitura tenta de novo
+    } finally {
+      reporting.current = false
+    }
+  }
+
+  useEffect(() => {
+    if (Number.isFinite(me.latitude) && Number.isFinite(me.longitude)) trackPosition(me)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me, alarms])
+
   async function checkArrival() {
     setChecking(true)
     setMessage({ type: '', text: '' })
     try {
-      let pos = me
-      if (!Number.isFinite(pos.latitude) || !Number.isFinite(pos.longitude)) {
-        pos = await getPosition()
-        setMe(pos)
-      }
-      const result = await reportLocation({ userId: USER_ID, latitude: pos.latitude, longitude: pos.longitude })
-      if (result.triggeredCount > 0) {
-        setMessage({ type: 'ok', text: 'Você chegou! O alarme foi disparado.' })
-        const state = await getServiceState().catch(() => null)
-        setAlert({
-          name: activeAlarm?.name || 'Ponto de destino',
-          triggeredAt: new Date().toISOString(),
-          distance: Number.isFinite(distance) ? fmtMeters(distance) : 'Dentro do raio',
-          pausedAt: state?.pausedAt,
-        })
-      } else setMessage({ type: 'info', text: 'Ainda não chegou no ponto do alarme.' })
-      await loadAlarms()
+      const position = await getPosition()
+      const reached = alarmsReached(position, alarms)
+      if (reached.length > 0) ring(reached, position)
+      else setMessage({ type: 'info', text: 'Ainda não chegou no ponto do alarme.' })
+      setMe(position)
     } catch (e) {
       setMessage({ type: 'error', text: e.message || 'Falha ao verificar localização.' })
     } finally {
